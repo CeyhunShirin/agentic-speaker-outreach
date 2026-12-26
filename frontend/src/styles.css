@@ -1,0 +1,7 @@
+html, body, #root { min-height: 100%; margin: 0; }
+body { background: #f5f7fb; }
+a { color: inherit; }
+.scrollbar { scrollbar-width: thin; scrollbar-color: #cbd1e1 transparent; }
+.recharts-wrapper *:focus { outline: none; }
+@keyframes pulse { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: .45; transform: scale(.82); } }
+.live-dot { animation: pulse 2s ease-in-out infinite; }

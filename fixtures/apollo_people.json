@@ -1,0 +1,35 @@
+[
+  {
+    "id": "apollo-demo-001",
+    "first_name": "Aylin",
+    "last_name": "Demir",
+    "title": "Yapay Zeka Araştırma Direktörü",
+    "organization": {"name": "Demo Sağlık Teknolojileri"},
+    "city": "İstanbul",
+    "country": "Türkiye",
+    "linkedin_url": "https://www.linkedin.com/in/aylin-demir-demo",
+    "email": "aylin.demir@example.com"
+  },
+  {
+    "id": "apollo-demo-002",
+    "first_name": "Mert",
+    "last_name": "Kaya",
+    "title": "Dijital Sağlık Girişimcisi",
+    "organization": {"name": "Demo Health AI"},
+    "city": "Ankara",
+    "country": "Türkiye",
+    "linkedin_url": "https://www.linkedin.com/in/mert-kaya-demo",
+    "email": "mert.kaya@example.com"
+  },
+  {
+    "id": "apollo-demo-003",
+    "first_name": "Selin",
+    "last_name": "Yılmaz",
+    "title": "Tıp Etiği ve Yapay Zeka Profesörü",
+    "organization": {"name": "Örnek Üniversite"},
+    "city": "İstanbul",
+    "country": "Türkiye",
+    "linkedin_url": "https://www.linkedin.com/in/selin-yilmaz-demo",
+    "email": "selin.yilmaz@example.edu"
+  }
+]

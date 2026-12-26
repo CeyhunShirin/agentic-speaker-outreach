@@ -1,0 +1,137 @@
+name: aisummit
+
+x-backend: &backend
+  image: ${BACKEND_IMAGE:-aisummit-backend:local}
+  build:
+    context: .
+    dockerfile: Dockerfile
+  restart: unless-stopped
+  env_file:
+    - path: .env
+      required: false
+  environment:
+    DATA_DIR: /data
+    EXCEL_PATH: /data/aisummit_konusmacilar.xlsx
+    CHECKPOINT_DB_PATH: /data/langgraph.sqlite3
+    RAG_DB_PATH: /data/rag.sqlite3
+    MICROSOFT_TOKEN_CACHE_PATH: /data/microsoft_oauth_tokens.json
+    GMAIL_TOKEN_CACHE_PATH: /data/gmail_oauth_tokens.json
+    REDIS_URL: redis://redis:6379/0
+  volumes:
+    - summit_data:/data
+    - ./secrets:/run/secrets:ro
+  depends_on:
+    redis:
+      condition: service_healthy
+  networks:
+    - internal
+
+services:
+  api:
+    <<: *backend
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --proxy-headers --forwarded-allow-ips=* --no-access-log
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health', timeout=3)"
+      interval: 30s
+      timeout: 5s
+      start_period: 20s
+      retries: 3
+
+  worker:
+    <<: *backend
+    command: celery -A app.tasks:celery_app worker --loglevel=INFO --concurrency=1 --hostname=worker@%h
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - celery -A app.tasks:celery_app inspect ping --destination "worker@$$HOSTNAME" --timeout 5 | grep -q pong
+      interval: 30s
+      timeout: 10s
+      start_period: 30s
+      retries: 3
+
+  scheduler:
+    <<: *backend
+    command: celery -A app.tasks:celery_app beat --loglevel=INFO --pidfile=/tmp/celerybeat.pid --schedule=/data/celerybeat-schedule
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - test -s /tmp/celerybeat.pid && kill -0 "$$(cat /tmp/celerybeat.pid)"
+      interval: 30s
+      timeout: 5s
+      start_period: 20s
+      retries: 3
+
+  redis:
+    image: redis:7.4-alpine
+    restart: unless-stopped
+    command: redis-server --appendonly yes --maxmemory-policy noeviction
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - internal
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        VITE_API_BASE_URL: /api
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--spider", "http://127.0.0.1/"]
+      interval: 30s
+      timeout: 5s
+      start_period: 15s
+      retries: 3
+    networks:
+      - internal
+
+  caddy:
+    image: caddy:2.9-alpine
+    restart: unless-stopped
+    environment:
+      APP_ADDRESS: ${APP_ADDRESS:-:80}
+      BASIC_AUTH_USER: ${BASIC_AUTH_USER:-admin}
+      BASIC_AUTH_PASSWORD_HASH: ${BASIC_AUTH_PASSWORD_HASH:?Set BASIC_AUTH_PASSWORD_HASH in .env}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      api:
+        condition: service_healthy
+      frontend:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--spider", "http://127.0.0.1:2019/config/"]
+      interval: 30s
+      timeout: 5s
+      start_period: 10s
+      retries: 3
+    networks:
+      - internal
+
+volumes:
+  summit_data:
+  redis_data:
+  caddy_data:
+  caddy_config:
+
+networks:
+  internal:
+    driver: bridge

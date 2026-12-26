@@ -1,0 +1,25 @@
+{$APP_ADDRESS::80} {
+	encode zstd gzip
+
+	# Microsoft Graph cannot answer an interactive Basic Auth challenge. The
+	# application still validates validationToken, clientState and event IDs.
+	@outlook_webhook path /api/webhooks/outlook /api/webhooks/outlook/*
+	handle @outlook_webhook {
+		reverse_proxy api:8000
+	}
+
+	@api path /api/*
+	handle @api {
+		basic_auth {
+			{$BASIC_AUTH_USER} {$BASIC_AUTH_PASSWORD_HASH}
+		}
+		reverse_proxy api:8000
+	}
+
+	handle {
+		basic_auth {
+			{$BASIC_AUTH_USER} {$BASIC_AUTH_PASSWORD_HASH}
+		}
+		reverse_proxy frontend:80
+	}
+}

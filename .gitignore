@@ -1,0 +1,33 @@
+# Secrets and local data: never commit
+.env
+.env.*
+!.env.example
+secrets/*
+!secrets/.gitkeep
+data/
+*oauth_tokens.json*
+*.sqlite3*
+*.xlsx
+*.xlsx.lock
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+pytest-cache-files-*/
+.tmp-python*/
+.tmp-smoke/
+tests/.artifacts/
+test-artifacts/
+
+# Frontend
+node_modules/
+frontend/dist/
+frontend/test-results/
+frontend/playwright-report/
+*.tsbuildinfo
+
+*.log
